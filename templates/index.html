@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自媒体文章生成台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EDE3CC;
+    --paper-card: #FBF7EC;
+    --ink: #33302A;
+    --ink-soft: #6B6558;
+    --stamp-red: #A8402C;
+    --pencil-blue: #33506E;
+    --rule-line: rgba(51,48,42,0.15);
+    --shadow: 0 10px 30px rgba(51,48,42,0.15);
+    --warn-bg: #FBF0DA;
+    --warn-border: #C9922E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--rule-line) 1px, transparent 1px) 0 0/100% 34px,
+      var(--paper);
+    color:var(--ink);
+    font-family:"Noto Sans SC", sans-serif;
+    min-height:100vh;
+    padding:48px 20px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:3px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:34px;
+  }
+  header .mast{
+    font-family:"Noto Serif SC", serif;
+    font-weight:900;
+    font-size:34px;
+    letter-spacing:2px;
+  }
+  header .mast span{color:var(--stamp-red);}
+  header .issue{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.6;
+  }
+
+  .card{
+    background:var(--paper-card);
+    border:1px solid var(--rule-line);
+    box-shadow:var(--shadow);
+    padding:28px 30px;
+    margin-bottom:26px;
+    position:relative;
+  }
+  .card::before{
+    content:attr(data-tag);
+    position:absolute;
+    top:-13px;
+    left:24px;
+    background:var(--ink);
+    color:var(--paper-card);
+    font-size:12px;
+    padding:3px 12px;
+    letter-spacing:2px;
+    font-family:"Noto Serif SC", serif;
+  }
+
+  label{
+    display:block;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+    letter-spacing:1px;
+  }
+  input[type=password], input[type=text], textarea{
+    width:100%;
+    border:none;
+    border-bottom:1.5px solid var(--rule-line);
+    background:transparent;
+    font-family:"Noto Sans SC", sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    padding:8px 2px;
+    outline:none;
+    transition:border-color .2s;
+  }
+  input:focus, textarea:focus{border-bottom-color:var(--pencil-blue);}
+  textarea{resize:vertical;line-height:1.9;min-height:140px;}
+  textarea.small{min-height:70px;}
+
+  .toggle-group{display:flex;gap:10px;margin-bottom:22px;}
+  .toggle-group button{
+    flex:1;
+    padding:10px 14px;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    font-family:"Noto Sans SC", sans-serif;
+    font-size:13px;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .toggle-group button.active{
+    background:var(--ink);
+    color:var(--paper-card);
+  }
+
+  .mode-tabs{display:flex;gap:0;margin-bottom:26px;border-bottom:3px solid var(--ink);}
+  .mode-tabs button{
+    padding:10px 22px;
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:"Noto Serif SC", serif;
+    font-size:16px;
+    letter-spacing:2px;
+    cursor:pointer;
+    border-bottom:3px solid transparent;
+    margin-bottom:-3px;
+  }
+  .mode-tabs button.active{color:var(--stamp-red);border-bottom-color:var(--stamp-red);}
+
+  .field{margin-bottom:22px;}
+  .checkbox-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);margin-bottom:22px;}
+  .checkbox-row input{width:15px;height:15px;accent-color:var(--pencil-blue);cursor:pointer;}
+
+  .dropdown{position:relative;}
+  .dropdown-trigger{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:none;
+    border-bottom:1.5px solid var(--rule-line);
+    background:transparent;
+    font-family:"Noto Sans SC", sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    padding:9px 2px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .dropdown-trigger .chevron{
+    color:var(--ink-soft);
+    transition:transform .2s;
+    font-size:16px;
+  }
+  .dropdown.open .dropdown-trigger .chevron{transform:rotate(180deg);}
+  .dropdown.open .dropdown-trigger{border-bottom-color:var(--pencil-blue);}
+
+  .dropdown-panel{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0;
+    right:0;
+    background:var(--paper-card);
+    border:1px solid var(--ink);
+    box-shadow:var(--shadow);
+    z-index:20;
+    max-height:260px;
+    overflow-y:auto;
+  }
+  .dropdown.open .dropdown-panel{display:block;}
+
+  .dropdown-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:11px 16px;
+    font-size:14px;
+    color:var(--ink);
+    cursor:pointer;
+    border-bottom:1px solid var(--rule-line);
+    transition:background .1s;
+  }
+  .dropdown-item:last-child{border-bottom:none;}
+  .dropdown-item:hover{background:#EDF2F7;}
+  .dropdown-item input{
+    width:15px;height:15px;
+    accent-color:var(--pencil-blue);
+    cursor:pointer;
+  }
+
+  .select-wrap{position:relative;}
+  .select-wrap::after{
+    content:"⌄";
+    position:absolute;
+    right:6px;
+    top:50%;
+    transform:translateY(-50%);
+    color:var(--ink-soft);
+    pointer-events:none;
+    font-size:16px;
+  }
+  .select-wrap select{
+    width:100%;
+    appearance:none;
+    -webkit-appearance:none;
+    border:none;
+    border-bottom:1.5px solid var(--rule-line);
+    background:transparent;
+    font-family:"Noto Sans SC", sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    padding:9px 24px 9px 2px;
+    outline:none;
+    cursor:pointer;
+    transition:border-color .2s;
+  }
+  .select-wrap select:focus{border-bottom-color:var(--pencil-blue);}
+
+  .row{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:0;}
+  .row > div{flex:1;min-width:200px;}
+
+  .submit-btn{
+    width:100%;
+    padding:16px;
+    background:var(--stamp-red);
+    color:#fff;
+    border:none;
+    font-family:"Noto Serif SC", serif;
+    font-size:17px;
+    letter-spacing:4px;
+    cursor:pointer;
+    transition:background .15s, transform .1s;
+  }
+  .submit-btn:hover{background:#8a3221;}
+  .submit-btn:active{transform:scale(0.995);}
+  .submit-btn:disabled{background:var(--ink-soft);cursor:wait;}
+
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.6;}
+  .hint a{color:var(--pencil-blue);}
+
+  #result-card{display:none;}
+  #article-text{
+    white-space:pre-wrap;
+    line-height:2;
+    font-size:15.5px;
+  }
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:16px;
+    padding-bottom:10px;
+    border-bottom:1px dashed var(--rule-line);
+  }
+  .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+  .actions button{
+    padding:9px 16px;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    font-size:13px;
+    cursor:pointer;
+  }
+  .actions button:hover{background:var(--ink);color:var(--paper-card);}
+
+  .warn-box{
+    display:none;
+    background:var(--warn-bg);
+    border:1px solid var(--warn-border);
+    color:#6b4d16;
+    padding:12px 16px;
+    margin-bottom:16px;
+    font-size:13px;
+    line-height:1.7;
+  }
+  .warn-box b{color:var(--stamp-red);}
+
+  .error-box{
+    display:none;
+    background:#F4E4E0;
+    border:1px solid var(--stamp-red);
+    color:var(--stamp-red);
+    padding:14px 18px;
+    margin-bottom:22px;
+    font-size:14px;
+  }
+
+  #batch-card{display:none;}
+  .batch-item{
+    border:1px solid var(--rule-line);
+    margin-bottom:12px;
+  }
+  .batch-item-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 16px;
+    background:#F2ECDC;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .batch-item-header .status{font-size:12px;color:var(--ink-soft);}
+  .batch-item-body{
+    display:none;
+    padding:16px;
+    white-space:pre-wrap;
+    line-height:1.9;
+    font-size:14.5px;
+    border-top:1px solid var(--rule-line);
+  }
+  .batch-item.open .batch-item-body{display:block;}
+  .batch-item.error .batch-item-header{color:var(--stamp-red);}
+
+  #history-card .history-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:12px 4px;
+    border-bottom:1px solid var(--rule-line);
+    font-size:13.5px;
+  }
+  #history-card .history-item:last-child{border-bottom:none;}
+  #history-card .history-main{flex:1;cursor:pointer;overflow:hidden;}
+  #history-card .history-main:hover{color:var(--pencil-blue);}
+  #history-card .history-topic{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #history-card .history-meta{color:var(--ink-soft);font-size:11.5px;margin-top:2px;}
+  #history-card .history-del{
+    border:1px solid var(--rule-line);
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:12px;
+    padding:5px 10px;
+    cursor:pointer;
+  }
+  #history-card .history-del:hover{border-color:var(--stamp-red);color:var(--stamp-red);}
+  #history-empty{font-size:13px;color:var(--ink-soft);}
+
+  footer{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:40px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="mast">改稿<span>笺</span></div>
+    <div class="issue">自媒体文章生成台<br>草稿 / 主题 → 成稿</div>
+  </header>
+
+  <div class="error-box" id="error-box"></div>
+
+  <div class="card" data-tag="密钥">
+    <div class="field" style="margin-bottom:0;">
+      <label>DEEPSEEK API KEY（只存在你本机浏览器这次会话里）</label>
+      <input type="password" id="api-key" placeholder="sk-xxxxxxxxxxxxxxxx">
+      <div class="hint">还没有？去 <a href="https://platform.deepseek.com/api_keys" target="_blank">platform.deepseek.com</a> 注册领取</div>
+    </div>
+  </div>
+
+  <div class="mode-tabs" id="page-mode-tabs">
+    <button type="button" class="active" data-page-mode="single">单篇生成</button>
+    <button type="button" data-page-mode="batch">批量生成</button>
+  </div>
+
+  <!-- ============ 单篇模式 ============ -->
+  <div class="card" data-tag="来稿" id="single-card">
+    <div class="toggle-group" id="mode-toggle">
+      <button type="button" class="active" data-mode="topic">只有一个主题</button>
+      <button type="button" data-mode="draft">我已经写了草稿</button>
+    </div>
+
+    <div class="field">
+      <label id="content-label">主题（一句话说清楚你想写什么）</label>
+      <textarea id="content" placeholder="例如：为什么年轻人越来越不爱存钱了"></textarea>
+    </div>
+
+    <div class="field">
+      <label>你的语气/口头禅（选填，会让文章更像你自己写的）</label>
+      <textarea class="small" id="style-hint" placeholder="例如：我说话喜欢带点自嘲，经常用'说实话''属实''我裂开了'这种词"></textarea>
+    </div>
+
+    <div class="field">
+      <label>发布平台（可以多选，会分别生成各平台的版本）</label>
+      <div class="dropdown" id="platform-dropdown">
+        <button type="button" class="dropdown-trigger" id="platform-trigger">
+          <span id="platform-trigger-text">公众号长文</span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="dropdown-panel" id="platform-panel">
+          <label class="dropdown-item"><input type="checkbox" value="wechat" checked> 公众号长文</label>
+          <label class="dropdown-item"><input type="checkbox" value="xhs"> 小红书笔记</label>
+          <label class="dropdown-item"><input type="checkbox" value="douyin"> 抖音/视频号文案</label>
+          <label class="dropdown-item"><input type="checkbox" value="zhihu"> 知乎回答</label>
+          <label class="dropdown-item"><input type="checkbox" value="weibo"> 微博/朋友圈</label>
+          <label class="dropdown-item"><input type="checkbox" value="toutiao"> 头条号</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>模型</label>
+      <div class="select-wrap">
+        <select id="model">
+          <option value="deepseek-v4-flash" selected>deepseek-v4-flash（推荐，便宜够用）</option>
+          <option value="deepseek-v4-pro">deepseek-v4-pro（更强，更贵）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="stream-toggle" checked>
+      <label style="margin:0;" for="stream-toggle">实时显示生成过程（打字机效果）</label>
+    </div>
+
+    <button class="submit-btn" id="generate-btn">生 成 文 章</button>
+  </div>
+
+  <div class="card" data-tag="成稿" id="result-card">
+    <div class="meta-row">
+      <span id="word-count">0 字</span>
+      <span id="gen-time"></span>
+    </div>
+    <div class="warn-box" id="warn-box"></div>
+    <div id="article-text"></div>
+    <div class="actions">
+      <button id="copy-btn">复制全文</button>
+      <button id="download-txt-btn">下载 TXT</button>
+      <button id="download-md-btn">下载 Markdown</button>
+      <button id="regen-btn">换一稿再生成</button>
+    </div>
+  </div>
+
+  <!-- ============ 批量模式 ============ -->
+  <div class="card" data-tag="批量来稿" id="batch-card">
+    <div class="field">
+      <label>批量主题（一行一个）</label>
+      <textarea id="batch-topics" placeholder="例如：&#10;为什么年轻人越来越不爱存钱了&#10;适合新手的三个理财误区&#10;30岁前应该攒够多少钱"></textarea>
+    </div>
+
+    <div class="field">
+      <label>发布平台（应用于全部批量主题）</label>
+      <div class="dropdown" id="batch-platform-dropdown">
+        <button type="button" class="dropdown-trigger" id="batch-platform-trigger">
+          <span id="batch-platform-trigger-text">公众号长文</span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="dropdown-panel" id="batch-platform-panel">
+          <label class="dropdown-item"><input type="checkbox" value="wechat" checked> 公众号长文</label>
+          <label class="dropdown-item"><input type="checkbox" value="xhs"> 小红书笔记</label>
+          <label class="dropdown-item"><input type="checkbox" value="douyin"> 抖音/视频号文案</label>
+          <label class="dropdown-item"><input type="checkbox" value="zhihu"> 知乎回答</label>
+          <label class="dropdown-item"><input type="checkbox" value="weibo"> 微博/朋友圈</label>
+          <label class="dropdown-item"><input type="checkbox" value="toutiao"> 头条号</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>模型</label>
+      <div class="select-wrap">
+        <select id="batch-model">
+          <option value="deepseek-v4-flash" selected>deepseek-v4-flash（推荐，便宜够用）</option>
+          <option value="deepseek-v4-pro">deepseek-v4-pro（更强，更贵）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hint" style="margin-bottom:16px;">批量是一篇篇顺序生成的，主题多的话会需要等一会，请耐心等待，不要关闭页面。</div>
+
+    <button class="submit-btn" id="batch-generate-btn">批 量 生 成</button>
+
+    <div id="batch-results" style="margin-top:22px;"></div>
+  </div>
+
+  <!-- ============ 历史记录 ============ -->
+  <div class="card" data-tag="历史" id="history-card">
+    <div id="history-empty">还没有生成记录</div>
+    <div id="history-list"></div>
+  </div>
+
+  <footer>提示：任何 AI 写的东西，发之前自己通读一遍、改几处小地方，观感会好很多。</footer>
+</div>
+
+<script>
+// ---------- 广告法常见违禁/敏感词（用于提醒，不代表法律意见） ----------
+const SENSITIVE_WORDS = [
+  "国家级","最高级","最佳","最高","最强","最好","最先","最新科技","最新技术",
+  "首个","首选","首创","独家","唯一","第一品牌","全网第一","全国第一","世界第一",
+  "绝对","永久","万能","根治","治愈率","无副作用","完全无害","100%","全网最低","史无前例"
+];
+
+function scanSensitiveWords(text){
+  const found = [];
+  SENSITIVE_WORDS.forEach(w=>{
+    if(text.includes(w) && !found.includes(w)) found.push(w);
+  });
+  return found;
+}
+
+// ---------- 页面模式切换（单篇 / 批量） ----------
+document.querySelectorAll("#page-mode-tabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#page-mode-tabs button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const m = btn.dataset.pageMode;
+    document.getElementById("single-card").style.display = m === "single" ? "block" : "none";
+    document.getElementById("result-card").style.display = "none";
+    document.getElementById("batch-card").style.display = m === "batch" ? "block" : "none";
+  });
+});
+
+// ---------- 单篇：主题/草稿切换 ----------
+let mode = "topic";
+document.querySelectorAll("#mode-toggle button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#mode-toggle button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    mode = btn.dataset.mode;
+    const label = document.getElementById("content-label");
+    const content = document.getElementById("content");
+    if(mode === "draft"){
+      label.textContent = "草稿内容（把你写的东西粘进来）";
+      content.placeholder = "把你的草稿粘贴在这里，我会帮你扩写润色...";
+    } else {
+      label.textContent = "主题（一句话说清楚你想写什么）";
+      content.placeholder = "例如：为什么年轻人越来越不爱存钱了";
+    }
+  });
+});
+
+// ---------- 通用：折叠下拉框(多选平台) ----------
+const platformLabels = {
+  wechat: "公众号长文", xhs: "小红书笔记", douyin: "抖音/视频号文案",
+  zhihu: "知乎回答", weibo: "微博/朋友圈", toutiao: "头条号"
+};
+
+function setupDropdown(wrapId, triggerId, panelId, triggerTextId){
+  const wrap = document.getElementById(wrapId);
+  const trigger = document.getElementById(triggerId);
+  const panel = document.getElementById(panelId);
+  const triggerText = document.getElementById(triggerTextId);
+
+  function updateText(){
+    const checked = [...panel.querySelectorAll("input:checked")].map(i=>i.value);
+    if(checked.length === 1){
+      triggerText.textContent = platformLabels[checked[0]];
+    } else {
+      triggerText.textContent = `已选 ${checked.length} 个平台：` + checked.map(k=>platformLabels[k]).join("、");
+    }
+  }
+  trigger.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    wrap.classList.toggle("open");
+  });
+  document.addEventListener("click", (e)=>{
+    if(!wrap.contains(e.target)) wrap.classList.remove("open");
+  });
+  panel.querySelectorAll("input[type=checkbox]").forEach(cb=>{
+    cb.addEventListener("change", ()=>{
+      const checkedCount = panel.querySelectorAll("input:checked").length;
+      if(checkedCount === 0) cb.checked = true;
+      updateText();
+    });
+  });
+  return { getChecked: ()=>[...panel.querySelectorAll("input:checked")].map(i=>i.value) };
+}
+
+const singleDropdown = setupDropdown("platform-dropdown","platform-trigger","platform-panel","platform-trigger-text");
+const batchDropdown = setupDropdown("batch-platform-dropdown","batch-platform-trigger","batch-platform-panel","batch-platform-trigger-text");
+
+// ---------- 通用工具 ----------
+function showError(msg){
+  const box = document.getElementById("error-box");
+  box.textContent = msg;
+  box.style.display = "block";
+  box.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function hideError(){
+  document.getElementById("error-box").style.display = "none";
+}
+function countWords(text){
+  return text.replace(/\s/g, "").length;
+}
+function downloadText(filename, text){
+  const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function renderWarnBox(text){
+  const box = document.getElementById("warn-box");
+  const found = scanSensitiveWords(text);
+  if(found.length > 0){
+    box.innerHTML = `<b>⚠ 检测到 ${found.length} 个可能的广告法敏感词：</b>${found.join("、")}（发布前建议自己改一下，仅供参考，不代表法律意见）`;
+    box.style.display = "block";
+  } else {
+    box.style.display = "none";
+  }
+}
+
+// ---------- 单篇生成 ----------
+let lastArticleText = "";
+
+async function generate(){
+  hideError();
+  const apiKey = document.getElementById("api-key").value.trim();
+  const content = document.getElementById("content").value.trim();
+  const styleHint = document.getElementById("style-hint").value.trim();
+  const platforms = singleDropdown.getChecked();
+  const model = document.getElementById("model").value;
+  const useStream = document.getElementById("stream-toggle").checked;
+  const btn = document.getElementById("generate-btn");
+
+  if(!apiKey){ showError("请先填写 DeepSeek API Key"); return; }
+  if(!content){ showError("请输入主题或者草稿内容"); return; }
+
+  btn.disabled = true;
+  btn.textContent = "生 成 中 ...";
+  const resultCard = document.getElementById("result-card");
+  const articleEl = document.getElementById("article-text");
+  resultCard.style.display = "block";
+  articleEl.textContent = "";
+  document.getElementById("word-count").textContent = "0 字";
+  document.getElementById("gen-time").textContent = "";
+  document.getElementById("warn-box").style.display = "none";
+  resultCard.scrollIntoView({behavior:"smooth"});
+
+  const body = {
+    api_key: apiKey,
+    content: content,
+    is_draft: mode === "draft",
+    platforms: platforms,
+    model: model,
+    style_hint: styleHint
+  };
+
+  try{
+    if(useStream){
+      const res = await fetch("/generate-stream", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(body)
+      });
+      if(!res.ok){
+        const data = await res.json().catch(()=>({}));
+        showError(data.error || "生成失败，请重试");
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let fullText = "";
+      let errored = false;
+      while(true){
+        const {done, value} = await reader.read();
+        if(done) break;
+        let chunkText = decoder.decode(value, {stream:true});
+        if(chunkText.startsWith("__ERROR__")){
+          showError(chunkText.replace("__ERROR__", ""));
+          errored = true;
+          break;
+        }
+        fullText += chunkText;
+        articleEl.textContent = fullText;
+        document.getElementById("word-count").textContent = countWords(fullText) + " 字";
+      }
+      if(!errored){
+        lastArticleText = fullText;
+        renderWarnBox(fullText);
+        document.getElementById("gen-time").textContent = new Date().toLocaleString("zh-CN");
+        loadHistory();
+      }
+    } else {
+      const res = await fetch("/generate", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if(!res.ok){
+        showError(data.error || "生成失败，请重试");
+        return;
+      }
+      lastArticleText = data.article;
+      articleEl.textContent = data.article;
+      document.getElementById("word-count").textContent = countWords(data.article) + " 字";
+      document.getElementById("gen-time").textContent = new Date().toLocaleString("zh-CN");
+      renderWarnBox(data.article);
+      loadHistory();
+    }
+  }catch(e){
+    showError("网络请求失败：" + e.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "生 成 文 章";
+  }
+}
+
+document.getElementById("generate-btn").addEventListener("click", generate);
+document.getElementById("regen-btn").addEventListener("click", generate);
+document.getElementById("copy-btn").addEventListener("click", ()=>{
+  navigator.clipboard.writeText(lastArticleText).then(()=>{
+    const btn = document.getElementById("copy-btn");
+    const old = btn.textContent;
+    btn.textContent = "已复制 ✓";
+    setTimeout(()=>btn.textContent = old, 1500);
+  });
+});
+document.getElementById("download-txt-btn").addEventListener("click", ()=>{
+  downloadText(`文章_${Date.now()}.txt`, lastArticleText);
+});
+document.getElementById("download-md-btn").addEventListener("click", ()=>{
+  downloadText(`文章_${Date.now()}.md`, lastArticleText);
+});
+
+// ---------- 批量生成 ----------
+document.getElementById("batch-generate-btn").addEventListener("click", async ()=>{
+  hideError();
+  const apiKey = document.getElementById("api-key").value.trim();
+  const topicsRaw = document.getElementById("batch-topics").value;
+  const topics = topicsRaw.split("\n").map(t=>t.trim()).filter(t=>t);
+  const platforms = batchDropdown.getChecked();
+  const model = document.getElementById("batch-model").value;
+  const btn = document.getElementById("batch-generate-btn");
+  const resultsEl = document.getElementById("batch-results");
+
+  if(!apiKey){ showError("请先填写 DeepSeek API Key"); return; }
+  if(topics.length === 0){ showError("请至少输入一个主题（一行一个）"); return; }
+
+  btn.disabled = true;
+  btn.textContent = `生成中，共 ${topics.length} 篇，请稍候...`;
+  resultsEl.innerHTML = "";
+
+  try{
+    const res = await fetch("/generate-batch", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({api_key: apiKey, topics: topics, platforms: platforms, model: model})
+    });
+    const data = await res.json();
+    if(!res.ok){
+      showError(data.error || "批量生成失败");
+      return;
+    }
+    data.results.forEach((r, idx)=>{
+      const item = document.createElement("div");
+      item.className = "batch-item" + (r.error ? " error" : "");
+      const wc = r.article ? countWords(r.article) + " 字" : "生成失败";
+      item.innerHTML = `
+        <div class="batch-item-header">
+          <span>${idx+1}. ${r.topic}</span>
+          <span class="status">${wc}</span>
+        </div>
+        <div class="batch-item-body">${r.error ? "错误：" + r.error : r.article}</div>
+      `;
+      item.querySelector(".batch-item-header").addEventListener("click", ()=>{
+        item.classList.toggle("open");
+      });
+      resultsEl.appendChild(item);
+    });
+    loadHistory();
+  }catch(e){
+    showError("网络请求失败：" + e.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "批 量 生 成";
+  }
+});
+
+// ---------- 历史记录 ----------
+async function loadHistory(){
+  try{
+    const res = await fetch("/history");
+    const history = await res.json();
+    const listEl = document.getElementById("history-list");
+    const emptyEl = document.getElementById("history-empty");
+    listEl.innerHTML = "";
+    if(!history || history.length === 0){
+      emptyEl.style.display = "block";
+      return;
+    }
+    emptyEl.style.display = "none";
+    history.forEach(entry=>{
+      const row = document.createElement("div");
+      row.className = "history-item";
+      const platformNames = (entry.platforms || []).map(k=>platformLabels[k] || k).join("、");
+      row.innerHTML = `
+        <div class="history-main">
+          <div class="history-topic">${entry.content}</div>
+          <div class="history-meta">${entry.time} · ${platformNames} · ${entry.model}</div>
+        </div>
+        <button class="history-del">删除</button>
+      `;
+      row.querySelector(".history-main").addEventListener("click", ()=>{
+        document.querySelectorAll("#page-mode-tabs button").forEach(b=>b.classList.remove("active"));
+        document.querySelector('[data-page-mode="single"]').classList.add("active");
+        document.getElementById("single-card").style.display = "block";
+        document.getElementById("batch-card").style.display = "none";
+        lastArticleText = entry.article;
+        document.getElementById("article-text").textContent = entry.article;
+        document.getElementById("word-count").textContent = countWords(entry.article) + " 字";
+        document.getElementById("gen-time").textContent = entry.time;
+        renderWarnBox(entry.article);
+        document.getElementById("result-card").style.display = "block";
+        document.getElementById("result-card").scrollIntoView({behavior:"smooth"});
+      });
+      row.querySelector(".history-del").addEventListener("click", async (e)=>{
+        e.stopPropagation();
+        await fetch(`/history/${entry.id}`, {method:"DELETE"});
+        loadHistory();
+      });
+      listEl.appendChild(row);
+    });
+  }catch(e){
+    // 静默失败，历史记录不是关键功能
+  }
+}
+loadHistory();
+</script>
+</body>
+</html>
